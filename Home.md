@@ -1,14 +1,36 @@
-**To fetch Card Details**
-select id, left(cardnumber,6)
+# Fintech RDBMS Queries for data analyst and business analyst
+
+## Introduction
+* This update provides a collection of queries for the Warehouse Management System, enabling retrieval of various merchant and transaction details. These queries can be used for analysis, reporting, and operational tasks within the system.
+ * Transaction success rates and failure reasons
+ * Card details (limited for security purposes)
+ * Merchant details including contact information, KYC documents, and industry classification
+ * Payment gateway configurations and performance
+ * Net banking transactions with breakdowns
+
+## Concepts used 
+* Filters
+* Aggregate Functions
+* Join
+* Nested query concept 
+* Wild card concept 
+* Exact Match 
+* Group by 
+* Order by
+* Time stamp function
+
+## Queries 
+**To fetch Credit Card Details**
+`select id, left(cardnumber,6)
 from Table 1
-where id in ()
+where id in ()`
  
-**To fetch merchant ids**
-select merchantid, mid
-from warehouse.table1 where mid in ()
+**To fetch merchant identification numbers**
+`select merchantid, mid
+from warehouse.table1 where mid in ()`
  
-**To fetch merchant x payment mode x gross monthly value-**
-select merchantid,
+**To fetch merchant deatils x payment mode x gross monthly value**
+`select merchantid,
 paymentmode,
 bankname,
 sum(amount)
@@ -16,10 +38,10 @@ from warehouse.table 1
 where txtime > '2021-05-01'
 and txStatus = 'SUCCESS'
 and merchantid = '7531'
-group by bankname, merchantid, paymentmode
+group by bankname, merchantid, paymentmode`
  
-**Error message and transaction id** 
-select pg,c.merchantid,pg,m.mid,txmsg,transactionid,(100.00*count(case when txStatus = 'SUCCESS' THEN txStatus END)/count(*)) as SR,
+**To Find out reason transactions failure reason** 
+`select pg,c.merchantid,pg,m.mid,txmsg,transactionid,(100.00*count(case when txStatus = 'SUCCESS' THEN txStatus END)/count(*)) as SR,
 count(case when txStatus = 'SUCCESS' then txStatus end) as Success_Count,
 count(case when txStatus = 'FAILED' then txStatus end) as Failed_Count,
 count(case when txStatus = 'INCOMPLETE' then txStatus end) as Incomplete_Count,
@@ -28,10 +50,10 @@ count(case when txStatus = 'USER_DROPPED' then txStatus end) as User_Dropped_Cou
 from warehouse.Table 1  c join warehouse.table1 as m on c.credid=m.id join warehouse.merchants t on c.merchantid=t.id
 where  txtime >= '2024-04-01 00:00' and m.mid in ('CASH_LEMONNA_SEC','CASH_MARKWOL_SEC','CASH_STOXBOX_SEC')
 group BY 1,2,3,4,5,6
-order by Total_Count DESC
+order by Total_Count DESC`
  
-`Month To Date AND % BIFURCATION OF Gross Monthly Value`
-Select pg,sum(amount)/10000000 as SUCCESS_GMV,(100.00 * SUM(amount) / SUM(SUM(amount)) OVER ()) AS contribution_percentage
+**MTD Across Net Banking, Cards and GooglePay**
+`Select pg,sum(amount)/10000000 as SUCCESS_GMV,(100.00 * SUM(amount) / SUM(SUM(amount)) OVER ()) AS contribution_percentage
 FROM warehouse.table 1 as a
 LEFT JOIN warehouse.table1 reg ON reg.merchantid = a.merchantid
 WHERE
@@ -41,26 +63,26 @@ AND txstatus = 'SUCCESS'
 AND paymentmode = 'UPI'
 AND regval NOT IN ('5912', '5816', '5122')  and pg like '%upi'
 AND reg.regkey = 'mcc' 
-group by 1 order by SUCCESS_GMV desc
+group by 1 order by SUCCESS_GMV desc'`
  
-**Card Type filter**
-Select *
+**To find the card network VISA, Master, Amex**
+`Select *
 from  warehouse.table 1
 where txstatus = 'SUCCESS'
 and txtime >=  current_date - 90
 and cardtype in ('Diners', 'diners')
-and merchantid in ('131051')
+and merchantid in ('131051')`
  
-**DATE OF INCORPORATION**
-Select merchantid,
+**Date of Incorporation**
+`Select merchantid,
 max(case when regKey = 'dateOfBirth' then regVal end) as DateofBirth,
 max(case when regKey = 'dateOfIncorporation' then regVal end) as dateofincorporation
 From warehouse.table1
 where merchantid in ({MID})
-group by 1
+group by 1`
  
-**From inception Details** 
-Select
+**Configuration details from inception** 
+`Select
 merchanid,
 sum(amount) AS total_amount,
 pg
@@ -71,10 +93,10 @@ AND txtime >= current_date
 AND txtime < current_timestamp
 AND paymentmode = 'UPI'
 GROUP BY
-merchantid, pg;
+merchantid, pg;`
  
-**Gross Monthly Value VIA MID**
-select
+**Gross Monthly Value via merchant Identifications number**
+`select
 t.merchantid,
 g.name,
 gc.identifier,
@@ -88,60 +110,33 @@ and txstatus='SUCCESS'
 GROUP BY
 t.merchantid,
 g.name,
-gc.identifier
+gc.identifier`
  
-**To fetch Payment Gateway MID Routing changes** 
-select merchantid, mid, pgname, isactive, addedon from warehouse.table1 where merchantid in ()
- 
-**To fetch details from Card BIN** 
-select mid
+
+**To fetch details from Card Bank Identification Number** 
+`select mid
 from warehouse.Table 1 cf
 join warehouse.table1 mpc
 on cf.credid = [mpc.id](http://mpc.id/) where [cf.id](http://cf.id/)=********
 select id,merchantid from CFTransaction
 where paymentmode like '%CARD%'
 and txtime > '2021-08-30'
-and left(cardnumber,6) = 416090;
+and left(cardnumber,6) = 416090;`
  
 **To fetch GooglePay volumes **
-select bankname,count(*)
+`select bankname,count(*)
 from Table 1 where txtime > '2021-07-13'
 and paymentmode = 'UPI'
 and txStatus = 'SUCCESS'
 and merchantid = 15315
-group by bankname
+group by bankname`
  
-**To fetch Merchant information**
-Select
-merchantid,
-max(case when regKey = 'regName' then regVal end) as legalname,
-max(case when regKey = 'merchantType' then regVal end) as category,
-max(case when regKey = 'mcc' then regVal end) as mcc,
-max(case when regKey = 'website' then regVal end) as website,
-max(case when regKey = 'merchantName' then regVal end) as merchantName
-from warehouse.table1
-where merchantid = (****)
-group by 1
   
-**Merchant Details**
+**To fetch Payment Gateway, Payment modes, Volumes**
 select
-table1.merchantid,
-max(case when regKey = 'merchantName' then regVal end) as merchantName,
-max(case when regKey = 'regName' then regVal end) as regName,
-max(case when regKey = 'website' then regVal end) as website,
-max(case when regKey = 'accountNumber' then regVal end) as bank_account_no,
-max(case when regKey = 'accountHolder' then regVal end) as Bank_Holder_Name,
- max(case when regKey = 'ifscCode' then regVal end) as Bank_IFSC,
- max(case when regKey = 'address' then regVal end) as address
- from warehouse.table1 join warehouse.merchants on table1.merchantid = merchants.id
- where table1.merchantid in ()
- group by 1
-
-**TO FETCH Payment Gateway, PAYMENT MODE, MERCHANT ID, MID (SPECIFICALLY SELECTED PAYMENT MODE)**
-select
- a.merchantid,
+ `a.merchantid,
  a.paymentmode,
-[ a.pg](http://a.pg/),
+[ a.pg](http://a.pg/)
  sum(a.amount) as gmv,
  b.mid,
  b.pgname,
@@ -151,10 +146,10 @@ select
  left join warehouse.table1 b
  on a.merchantid = b.merchantid
  where a.paymentmode = 'UPI' and b.pgname in ('yesupi','indusupi','iciciupi') and b.isactive = '1' and a.txtime >= '2021-09-01' and a.txStatus = 'SUCCESS' and a.merchantid = '116092'
- group by a.merchantid, a.paymentmode, b.mid, b.pgname, b.addedon, b.isactive, [a.pg](http://a.pg/)
+ group by a.merchantid, a.paymentmode, b.mid, b.pgname, b.addedon, b.isactive, [a.pg](http://a.pg/)`
 
-**To fetch PG1 & PG2** 
-select
+**To fetch Payment Gateway** 
+`select
 r.merchantid,
 p.paymentGroup,
 p.display,
@@ -163,10 +158,10 @@ r.tdr,
 r.pg1,
 r.pg2
 from warehouse.PaymentModeRates as r join warehouse.PaymentModes as p on r.modeId = p.id
-where r.merchantid in ()
+where r.merchantid in ()`
  
-**To fetch Success Rate **
-Select
+**To fetch Success Rate of transactions **
+`Select
 merchantid,
 pg,
 paymentmode,
@@ -178,10 +173,10 @@ from warehouse.table 1
 where  txtime >= '2021-09-14 00:00'
 and merchantid in ('48428','89648')
 group by merchantid,pg,paymentmode,cardtype 
-order by Total_Count DESC
+order by Total_Count DESC`
  
 **To fetch Payment Failure Error message** 
-Select
+`Select
 merchantid,
 paymentmode,
 pg,
@@ -193,25 +188,15 @@ and txTime >= '2021-08-01 00:00:00'
 and txTime <= '2021-08-31 00:00:00'
 and merchantid=120995
 group by 1,2,3,4,5
-order by 5 desc
+order by 5 desc`
  
-**To fetch status of Creds Added**
-select
-merchantid,
-max(case when product = 'PG' then status end) as pg_status,
-max(case when product = 'CSP' then status end) as payout_status,
-max(case when product = 'CAC' then status end) as autocollect_status,
-max(case when product = 'CES' then status end) as mkp_status
-from warehouse.ProductReview
-where merchantid = ('1848')
-group by 1
  
 **Refund Details**
-select merchantid from TransactionRefunds
-where addedOn >= '2022-01-01' and refundNote = ('triggered by Shopify') group by merchantidConversion rate - 0.95% - visa , master - 0.30%, rupay -1.95%
+`select merchantid from TransactionRefunds
+where addedOn >= '2022-01-01' and refundNote = ('triggered by Shopify') group by merchantidConversion rate - 0.95% - visa , master - 0.30%, rupay -1.95%`
  
-**ADDRESS Detail**
-select merchantid,
+** Merchant Detail **
+`select merchantid,
 max(case when regKey = 'merchantName' then regVal end) as merchantName,
 max(case when regKey = 'regName' then regVal end) as legalname,
 max(case when regKey = 'merchantType' then regVal end) as category,
@@ -219,7 +204,6 @@ max(case when regKey = 'mcc' then regVal end) as mcc,
 max(case when regKey = 'website' then regVal end) as website,
 max(case when regKey = 'companyPan' then regVal end) as companyPan,
 max(case when regKey = 'gstin' then regVal end) as gstin,
- 
 max(case when regKey = 'address' then regVal end) as address,
 max(case when regKey = 'city' then regVal end) as city,
 max(case when regKey = 'state' then regVal end) as state,
@@ -241,29 +225,11 @@ max(case when regKey = 'bankName' then regVal end) as bankName,
 max(case when regKey = 'accountType' then regVal end) as accountType
 from warehouse.Table1 join warehouse.Merchants on Table1.merchantid = Merchants.id
 where Table1.merchantid in ('72515','2739')
-group by 1;
+group by 1;`
  
-**CARDS SCREENING Activity ** 
-select merchantid,
-paymentmode,
-pg,
-sum(amount),
-count(amount)
-from warehouse.table 1
-where txtime > '2021-05-01'
-and txStatus = 'SUCCESS'
-and paymentmode like '%CREDIT_CARD%'
-or paymentmode like '%DEBIT_CARD%'
-group by 1,2,3;
- 
-**QUERY FOR GST**
-select merchantid,
-max(case when regkey = 'gstin' then regval end) as gstin
-from warehouse.table1 where merchantid in () and regkey = 'gstin'
-group by 1
 
-**YESBANK MASTER DATA** 
-select a.merchantid,a.paymentmode,
+**Monthly Transactions  report** 
+`select a.merchantid,a.paymentmode,
 max(case when regkey = 'merchantName' then regval end) as Name,
 max(case when regkey = 'merchantType' then regval end) as Category,
 max(case when regkey = 'mcc' then regval end) as mcc,
@@ -285,22 +251,13 @@ from warehouse.table 1 t join warehouse.table1 pgc on t.credid = pgc.id
 where txstatus = 'SUCCESS'
 and txtime > DATEADD(day, -400, CAST(CAST(GETDATE() AS DATE) AS DATETIME))
 and pg like ('%kotak%')
-and pgc.mid = ('OSCASHFREE')
+and pgc.mid = ('****')
 group by 1, 2, 3, 4, 5) a join warehouse.table1 reg on reg.merchantid = a.merchantid
-group by 1, 2, 7, 8, 9, 10, 11;
- 
-**MERCHANTS ON BOARDED AND MCC **
-select merchantid,
-max(case when regkey = 'mcc' then regval end) as mcc
-from warehouse.table1
-where isapproved = 1
-and addeDon >= '2022-07-17'
-group by 1
-having mcc in (7918)
+group by 1, 2, 7, 8, 9, 10, 11;`
  
  
-**Terminals Testing details **
-select
+**Terminals Testing report **
+`select
 distinct(merchantid),
 max (case when pgname = 'cybyesapi' then date(addedon) end) as cybyesapi_addedon,
 max(case when pgname = 'yescard' then date(addedon) end) as yescard,
@@ -335,10 +292,10 @@ and id not in (select distinct id from warehouse.table1 where mid IN
 (select distinct mid from warehouse.table1 where id in (select distinct credid from warehouse.masterpgcreds where isactive = 1))
 ) UNION (select 0) )
 and merchantid = ('1848')
-group by 1;
+group by 1;`
  
 **Last 90 days transactions**
-select a.*,
+`select a.*,
 max(case when regkey = 'merchantName' then regval end) as Name,
 max(case when regkey = 'merchantType' then regval end) as Category,
 max(case when regkey = 'mcc' then regval end) as mcc
@@ -355,11 +312,11 @@ and date(txtime) >= '2022-07-01'
 -- and date(txtime) >= DATEADD(day, -90, CAST(CAST(GETDATE() AS DATE) AS DATETIME))
 and t.merchantid in ('174414', '226893')
 group by 1, 2, 3, 4) a join warehouse.table1 reg on reg.merchantid = a.merchantid
-group by 1, 2, 3, 4, 5;
+group by 1, 2, 3, 4, 5;`
  
  
 **Transaction level data with merchant details **
-select a.*,
+`select a.*,
 max(case when regkey = 'merchantType' then regval end) as Category,
 max(case when regkey = 'merchantName' then regval end) as Name,
 max(case when regkey = 'mcc' then regval end) as mcc from
@@ -371,43 +328,11 @@ and txtime < '2022-07-25'
 and txStatus = 'SUCCESS'
 group by merchantid, paymentmode, pg) a left join warehouse.table1 reg
 on reg.merchantid = a.merchantid
-group by 1, 2, 3, 4
+group by 1, 2, 3, 4`
  
-Terminal testing MIDs with Gmv and tx count 
-select a.*,
-t.paymentmode,
-sum(t.amount),
-count(t.amount)
-from
-(select reg.merchantid,
-max(case when regkey = 'merchantName' then regval end) as name,
-max(case when regkey = 'merchantType' then regval end) as category,
-max(case when regkey = 'mcc' then regval end) as mcc,
-pgc.mid,
-pgc.id,
-date(pgc.addedon) as TIDassignment,
-pgc.pgname
-from warehouse.table1 reg left join warehouse.table1 pgc on reg.merchantid = pgc.merchantid
-where isactive = '1' and reg.merchantid = ('1848')
-group by 1, 5, 6, 7, 8) a
-left join warehouse.table 1 t on t.credid = a.id
-group by 1, 2, 3, 4, 5, 6, 7, 8, 9
- 
-**Total transacting with merchant data and pg creds data **
-select a.merchantid,a.mid,a.pgname,
-max(case when regkey = 'regName' then regval end) as legalname,
-max(case when regkey = 'merchantType' then regval end) as category,
-max(case when regkey = 'mcc' then regval end) as mcc,
-max(case when regkey = 'website' then regval end) as website,
-max(case when regkey = 'merchantName' then regval end) as merchantName,
-isactive
-from warehouse.table1 b join warehouse.table1 a
-on a.merchantid = b.merchantid
-where isactive in (1,0)
-group by 1,2,3,9
  
 **Net Banking Details**
-select
+`select
 max(case when regKey = 'merchantType' then regVal end) as category,
 max(case when regKey = 'mcc' then regVal end) as mcc,
 pmr.merchantid,
@@ -421,11 +346,11 @@ on mpg.merchantid = pmr.merchantid
 join warehouse.table1 mreg on mpg.merchantid = mreg.merchantid
 where pgname like '%nb%'
 group by 3, 4, 5, 6, 7
-having category in ('Logistics','Online Gaming', 'Jewellery', 'Ecommerce')
+having category in ('Logistics','Online Gaming', 'Jewellery', 'Ecommerce')`
  
  
-**INDUS UPI Auditing Data**
-select
+**Monthly Auditing Data**
+`select
 max(case when regKey = 'merchantType' then regVal end) as category,
 max(case when regKey = 'orgType' then regVal end) as Business_Type,
 max(case when regKey = 'mcc' then regVal end) as mcc,
@@ -444,11 +369,11 @@ join warehouse.table1 mreg
 on mpg.merchantid = mreg.merchantid
 where mpg.isactive = '1' and
 mpg.pgname like '%kotakupi%'
-group by 7,8,9,10,11,12,13;
+group by 7,8,9,10,11,12,13;`
  
  
-**Documents availability IN ADMIN DASHBOARD**
-select merchantid,
+**Documents availability in Admin Dashboard**
+`select merchantid,
 max(case when doctype = 'bizpan' and md.isapproved = 1 then docname end) as CompanyPan,
 max(case when doctype = 'gst' and md.isapproved = 1 then docname end) as gstin,
 max(case when doctype = 'cheque' and md.isapproved = 1 then docname end) as Cheque,
@@ -461,30 +386,4 @@ max(case when doctype = 'additionalfield2' and md.isapproved = 1 then docname en
 max(case when doctype = 'additionalfield1' and md.isapproved = 1 then docname end) as Additional_field_2
 from warehouse.merchantdocs md
 where merchantid in ()
-group by 1;
- 
- 
-**NB transactions- Important query, provides merchantinfo with gmv, count and pg editing option**
-select a.*,
-max(case when regkey = 'merchantName' then regval end) as Name,
-max(case when regkey = 'regName' then regval end) as RName,
-max(case when regkey = 'merchantType' then regval end) as Category,
-max(case when regkey = 'mcc' then regval end) as mcc
-from
-(select t.merchantid,
-pg,
-mid,
-bankname,
-sum(amount) as gmv,
-count(amount) as txns
-from warehouse.table 1 t
-left join warehouse.table1 pgc
-on t.credid = pgc.id
-where txstatus = 'SUCCESS'
-and txtime > '2022-07-01'
-and txtime < '2022-08-01'
-and paymentmode = 'NET_BANKING'
-group by 1, 2, 3, 4) a
-left join warehouse.table1 reg
-on a.merchantid = reg.merchantid
-group  by 1, 2, 3, 4, 5, 6
+group by 1;`
